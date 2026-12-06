@@ -43,7 +43,7 @@ export const computeTotals = (
     }, 0)
   );
 
-  const discountTotal = roundCurrency(Math.min(afterLineDiscounts, lineDiscountTotal + extraDiscountTotal));
+  const discountTotal = roundCurrency(Math.min(subtotal, lineDiscountTotal + extraDiscountTotal));
   const taxableBase = roundCurrency(Math.max(0, subtotal - discountTotal));
   const normalizedVatRate = clampPercentage(vatRate);
   const vatAmount = roundCurrency(taxableBase * normalizedVatRate);

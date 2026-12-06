@@ -532,7 +532,7 @@ export const renderDocumentPdf = async (
       [labels.subtotal, money(document.totals.subtotal)],
       [labels.discount, money(document.totals.discountTotal)],
       [labels.taxableBase, money(document.totals.taxableBase)],
-      [`${labels.vat} (${((document.vatRate ?? 0) * 100).toFixed(0)}%)`, money(document.totals.vatAmount)],
+      [`${labels.vat} (${new Intl.NumberFormat("en-US", { style: "percent", maximumSignificantDigits: 21, useGrouping: false }).format(document.vatRate ?? 0)})`, money(document.totals.vatAmount)],
       [labels.total, money(document.totals.total)]
     ] as const;
     const useTotalsFont = (isTotal: boolean): void => {

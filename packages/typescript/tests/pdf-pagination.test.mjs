@@ -357,3 +357,12 @@ test("the item table starts below a header logo", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("PDF VAT labels preserve fractional and whole percentages", async () => {
+  for (const [vatRate, label, expectedVat] of [[0.075, "7.5%", 7.5], [0.2, "20%", 20], [4e-13, "0.00000000004%", 0]]) {
+    const invoice = createInvoice({ vatRate, items: [{ name: "Service", quantity: 1, unitPrice: 100 }] });
+    assert.equal(invoice.toJSON().totals.vatAmount, expectedVat);
+    const text = readPdfTextBlocks(await invoice.toPDF()).map(block => block.text).join(" ");
+    assert.ok(text.replace(/\s+/g, " ").includes(`TVA (${label})`), text);
+  }
+});

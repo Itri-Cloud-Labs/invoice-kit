@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.4.1
+
+- Correct taxable bases and totals for full and 75% line discounts, including stacked document discounts
+- Preserve fractional VAT percentages in PDF labels
+
 ## 0.4.0
 
 - Render Arabic text in reading order: lines are reordered with the Unicode bidirectional algorithm and shaped as whole runs, fixing reversed word order, misplaced spaces, and reversed digits
