@@ -76,3 +76,17 @@ test("Arabic rendering reuses a single explicit font path when only one is provi
     bold: "./fonts/NotoSansArabic-Regular.ttf"
   });
 });
+
+ test("line and document discounts preserve the discounted taxable base", () => {
+  for (const [rate, discounts, base] of [
+    [1, [], 0], [0.75, [], 25],
+    [0.75, [{ type: "percentage", value: 0.2 }], 20],
+    [0.75, [{ type: "fixed", value: 100 }], 0]
+  ]) {
+    const data = createInvoice({ items: [{ name: "Service", quantity: 1, unitPrice: 100, discountRate: rate }], discounts }).toJSON();
+    assert.equal(data.totals.taxableBase, base);
+    assert.equal(data.totals.discountTotal, 100 - base);
+    assert.equal(data.totals.vatAmount, base * 0.2);
+    assert.equal(data.totals.total, base * 1.2);
+  }
+});
