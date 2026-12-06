@@ -1,39 +1,18 @@
-# @ic-labs/invoice-kit
+<div align="center">
 
-TypeScript library for generating Moroccan business documents as PDFs.
+<img src="https://raw.githubusercontent.com/Itri-Cloud-Labs/invoice-kit/main/site/public/favicon.svg" width="56" height="56" alt="">
 
-It is designed for real business usage, not a demo. The package provides typed document factories, business calculations, French and Arabic labels, Moroccan invoice defaults, and PDF generation for:
+# Invoice Kit
 
-- `Facture` / invoice
-- `Devis` / quote
-- `Bon de commande` / purchase order
-- `Bon de livraison` / delivery note
-- `Bon de retour` / return note
-- `Demande de prix` / price request
+Typed factories that turn one object into a Moroccan business document as a PDF.
 
-## Features
+[![npm version](https://img.shields.io/npm/v/@ic-labs/invoice-kit)](https://www.npmjs.com/package/@ic-labs/invoice-kit) [![npm downloads](https://img.shields.io/npm/dm/@ic-labs/invoice-kit)](https://www.npmjs.com/package/@ic-labs/invoice-kit) [![CI](https://github.com/Itri-Cloud-Labs/invoice-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/Itri-Cloud-Labs/invoice-kit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/npm/l/@ic-labs/invoice-kit)](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/packages/typescript/LICENSE)
 
-- Strict TypeScript API
-- Node.js 18+
-- Lightweight runtime based on `pdfkit`
-- Clean factories for all document types
-- Automatic subtotal, discount, VAT, taxable base, and total calculations
-- Multi-page item tables for longer documents
-- Automated `node:test` coverage for totals, validation, sparse documents, remote logo formats, and pagination
-- Moroccan defaults:
-  - currency: `MAD`
-  - VAT label: `TVA`
-  - date format: `dd/MM/yyyy`
-  - company identifiers: `ICE`, `IF`, `RC`
-- French labels by default
-- Arabic labels with `locale: "ar-MA"`
-- Bank details support:
-  - local transfer: bank name, holder name, RIB
-  - international transfer: bank name, holder name, SWIFT, IBAN
-- Remote logo URL support in PDF headers, including SVG and WEBP
-- Optional document color palette customization
-- Optional multiline footer rendered at the extreme bottom of the page
-- Delivery notes, return notes, and price requests rendered without pricing information
+[API](#api) · [Example](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/packages/typescript/examples/quick-start.mts) · [Sample PDFs](https://github.com/Itri-Cloud-Labs/invoice-kit/tree/main/site/public/samples) · [Changelog](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/packages/typescript/CHANGELOG.md)
+
+</div>
+
+Invoice Kit calculates line and document discounts, the taxable base, TVA, and totals; knows MAD, ICE, IF, RC, and RIB; validates input; and renders only the fields you give it. Labels are French by default, with Arabic (`ar-MA`) and a right-to-left layout built in.
 
 ## Installation
 
@@ -41,267 +20,114 @@ It is designed for real business usage, not a demo. The package provides typed d
 npm install @ic-labs/invoice-kit
 ```
 
-## Quick Start
+Requires Node.js 18.17+, 20.3+, or 21+ (the range `sharp` supports). The package is ESM-only.
+
+## Quick start
 
 ```ts
 import { createInvoice } from "@ic-labs/invoice-kit";
 
 const invoice = createInvoice({
   title: "Facture",
+  number: "FAC-2026-0412",
+  issueDate: new Date("2026-10-05"),
   issuer: {
-    name: "IC Labs SARL",
-    logo: "https://example.com/assets/logo.png"
-  },
-  seller: {
-    name: "IC Distribution SARL"
+    name: "Atlas Papeterie SARL",
+    addressLines: ["27 Rue Ibnou Mounir, Maarif"],
+    city: "Casablanca",
+    ice: "002734610000058"
   },
   client: {
-    name: "Client Demo"
+    name: "Librairie Al Manar",
+    addressLines: ["112 Avenue Mohammed V"],
+    city: "Rabat"
   },
   items: [
-    {
-      name: "Service de conseil",
-      quantity: 1,
-      price: 1000
-    }
+    { name: "Papier A4 80 g", quantity: 40, unitPrice: 38, unit: "rame" },
+    { name: "Tampon encreur bleu", quantity: 6, unitPrice: 145, unit: "piece" }
   ],
   vatRate: 0.2,
-  paymentTerms: {
-    label: "Paiement sous 30 jours"
-  },
-  colors: {
-    primary: "#7c3aed",
-    mutedText: "#8b5cf6",
-    border: "#ddd6fe"
-  },
-  footer: "IC Labs SARL\ncontact@iclabs.ma\n+212600000000",
+  paymentTerms: { label: "Paiement sous 30 jours" },
   bankInfo: {
     type: "local",
     bankName: "Attijariwafa Bank",
-    holderName: "IC Labs SARL",
-    rib: "007 810 000123456789012345"
+    holderName: "Atlas Papeterie SARL",
+    rib: "007 780 0002734610000058 41"
   }
 });
 
-await invoice.toPDF("./invoice.pdf");
+await invoice.toPDF("invoice.pdf");
 ```
 
-## Public API
+Save it as `quick-start.mts` and run `node quick-start.mts` (Node.js 22.18 or later runs TypeScript directly). It writes a one-page invoice with a total of 2.868,00 MAD: [see the output](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/packages/typescript/examples/invoice.pdf).
+
+## Document types
+
+| Factory | Document | Prices and totals | Sample |
+| --- | --- | :---: | --- |
+| `createInvoice` | Facture (invoice) | Yes | [facture.pdf](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/site/public/samples/facture.pdf) |
+| `createQuote` | Devis (quote) | Yes | [devis.pdf](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/site/public/samples/devis.pdf) |
+| `createPurchaseOrder` | Bon de commande (purchase order) | Yes | [bon-de-commande.pdf](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/site/public/samples/bon-de-commande.pdf) |
+| `createDeliveryNote` | Bon de livraison (delivery note) | No | [bon-de-livraison.pdf](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/site/public/samples/bon-de-livraison.pdf) |
+| `createReturnNote` | Bon de retour (return note) | No | [bon-de-retour.pdf](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/site/public/samples/bon-de-retour.pdf) |
+| `createPriceRequest` | Demande de prix (price request) | No | [demande-de-prix.pdf](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/site/public/samples/demande-de-prix.pdf) |
+
+All six factories take the same `DocumentInput`. Delivery notes, return notes, and price requests are quantity-only:
+
+- item prices are optional and are normalized to `0`
+- price columns, totals, and currency are not rendered
+- `discounts`, `vatRate`, `paymentTerms`, and `bankInfo` are accepted but not rendered
+
+Only `createPriceRequest` sets a default `title` (`Demande de prix`, or `طلب عرض أسعار` for `ar-MA`). Pass `title` to name the other documents.
+
+## API
+
+### Factories
 
 ```ts
-import {
-  createDeliveryNote,
-  createInvoice,
-  createPriceRequest,
-  createPurchaseOrder,
-  createQuote,
-  createReturnNote
-} from "@ic-labs/invoice-kit";
+createInvoice(input: DocumentInput): BusinessDocument
 ```
 
-Each factory returns a `BusinessDocument` instance.
+The other five factories have the same signature. Each validates `input`, computes line items and totals, and throws an `Error` naming the first invalid field.
 
 ### `BusinessDocument`
 
-- `toJSON(): BusinessDocumentData`
-- `toPDF(outputPathOrOptions?): Promise<Uint8Array>`
-
-Examples:
+- `toJSON(): BusinessDocumentData` returns the normalized document, including computed `items` and `totals`.
+- `toPDF(outputPathOrOptions?: string | PdfRenderOptions): Promise<Uint8Array>` renders the PDF, returns its bytes, and writes it to disk when you pass a path or `outputPath`.
 
 ```ts
 const bytes = await invoice.toPDF();
-```
-
-```ts
 await invoice.toPDF("./invoice.pdf");
+await invoice.toPDF({ outputPath: "./invoice.pdf", fonts, spacing });
 ```
 
-```ts
-await invoice.toPDF({
-  outputPath: "./invoice.pdf"
-});
-```
+### `DocumentInput`
 
-### PDF spacing
+Every field is optional. A section that is not provided is not rendered.
 
-The current roomy layout is the default. You can override individual spacing values through `toPDF({ spacing })`; omitted values keep their defaults.
-
-```ts
-await invoice.toPDF({
-  outputPath: "./invoice.pdf",
-  spacing: {
-    headerToParties: 40,
-    partiesToTable: 30,
-    tableToSummary: 26,
-    detailLineGap: 3,
-    tableRowMinHeight: 34
-  }
-});
-```
-
-All values use PDF points (`72` points = `1` inch) and must be finite, non-negative numbers.
-
-| Option | Default | Controls |
-| --- | ---: | --- |
-| `issuerNameToDetails` | `10` | Issuer name to issuer address/details |
-| `titleToMetadata` | `10` | Document title to number/date metadata |
-| `metadataRowGap` | `7` | Space between metadata rows |
-| `headerToParties` | `30` (`34` for quantity-only documents) | Header to seller/client section |
-| `partyLabelToDetails` | `22` | Seller/client label to its details |
-| `partiesToTable` | `24` | Seller/client section to item table |
-| `headerToTable` | `20` (`24` for quantity-only documents) | Header to table when no party section exists |
-| `tableToSummary` | `20` | Table to the aligned bank/totals row |
-| `bankLabelToDetails` | `18` | Bank heading to bank details |
-| `bankToNotes` | `16` | Bank details to notes |
-| `notesLabelToDetails` | `18` | Notes heading to notes text |
-| `detailLineGap` | `2` | Line spacing inside issuer, party, bank, and table details |
-| `tableHeaderHeight` | `28` | Item-table header height |
-| `tableRowMinHeight` | `30` | Minimum item-row height |
-| `tableRowVerticalPadding` | `16` | Total vertical padding added to wrapped item-row text |
-| `tableTextTopPadding` | `9` | Text offset from the top of item rows |
-| `summaryRowHeight` | `26` | Height of each totals row |
-| `summaryBottomGap` | `16` | Extra space below the left-side bank/notes content |
-
-Larger values may move sections to another page. Automatic table and section pagination remains active.
-
-## Document Factories
-
-### `createInvoice(input)`
-
-Creates a financial invoice with totals, discounts, VAT, bank details, and payment terms.
-
-### `createQuote(input)`
-
-Creates a quote/devis with the same financial model as invoices.
-
-### `createPurchaseOrder(input)`
-
-Creates a purchase order with pricing and totals.
-
-### `createDeliveryNote(input)`
-
-Creates a delivery note without pricing display in the PDF.
-
-### `createReturnNote(input)`
-
-Creates a Moroccan-style return note without pricing display in the PDF.
-
-### `createPriceRequest(input)`
-
-Creates a quantity-only `Demande de prix`. Its default title is localized as `Demande de prix` for `fr-MA` and `طلب عرض أسعار` for `ar-MA`; pass `title` to override it.
-
-Important behavior for delivery notes, return notes, and price requests:
-
-- item prices are not required
-- pricing columns are hidden in the PDF
-- totals are hidden in the PDF
-- `discounts`, `vatRate`, `paymentTerms`, and `bankInfo` may exist in input but are not rendered as financial output
-- internal item prices are normalized to zero for quantity-only documents
-
-## Input Reference
-
-All document factories accept a typed object shaped like `DocumentInput`.
-
-### Modular fields
-
-- Every top-level field is optional.
-- If a field is omitted, that module is not rendered into the PDF.
-- The library does not inject missing modules into the output.
-
-Available modules:
-
-- `number?: string`
-- `issuer?: Issuer`
-- `seller?: Party`
-- `client?: Party`
-- `items?: LineItemInput[]`
-- `issueDate?: Date`
-- `dueDate?: Date`
-- `currency?: string`
-- `vatRate?: number`
-- `discounts?: DiscountInput[]`
-- `notes?: string`
-- `footer?: string`
-- `paymentTerms?: PaymentTerms`
-- `bankInfo?: BankInfo`
-- `colors?: DocumentColors`
-- `locale?: "fr-MA" | "ar-MA"`
-- `title?: string`
-
-Examples:
-
-```ts
-createInvoice({
-  title: "Facture",
-  footer: "IC Labs SARL"
-});
-```
-
-```ts
-createQuote({
-  issuer: { name: "IC Labs SARL", logo: "https://example.com/logo.png" },
-  client: { name: "Client Demo" }
-});
-```
-
-### `footer`
-
-- `footer` is an optional string rendered centered at the extreme bottom of the PDF
-- multiline strings are supported with `\n`
-- when multiple lines are provided, rendering starts higher so the last line ends at the bottom edge
-- if `footer` is omitted, the PDF falls back to the document title and number only when one of them exists
-
-### `colors`
-
-```ts
-interface DocumentColors {
-  primary?: string;
-  onPrimary?: string;
-  text?: string;
-  metaText?: string;
-  mutedText?: string;
-  border?: string;
-  footerText?: string;
-}
-```
-
-- `colors` is an optional top-level module for customizing the PDF palette
-- all color values are optional and must use hex format like `#173d73`
-- omitted color slots fall back to the default library palette
-- `primary` is used for the header accent, item table header, and final total row
-- `onPrimary` is used for text rendered on top of `primary`
-- `text`, `metaText`, and `mutedText` cover body text, metadata, and section labels
-- `border` controls table and totals borders
-- `footerText` controls the footer color
-
-### `Issuer`
-
-```ts
-interface Issuer extends Party {
-  logo?: string;
-}
-```
-
-`issuer` is the document emitter and the source of header branding.
-
-- `issuer.logo` is the logo rendered in the PDF header
-- `issuer.name` is rendered in the header brand block
-- issuer address and business identifiers render directly below the issuer name in the header
-
-### `seller`
-
-`seller` is the commercial party shown in the document body.
-
-- `seller` remains separate from `issuer`
-- use `issuer` for brand/emitter identity and header logo
-- use `seller` for the legal or operational selling entity shown in the document sections
-
-### `Party`
+| Field | Type | Notes |
+| --- | --- | --- |
+| `title` | `string` | Heading, such as `Facture` |
+| `number` | `string` | Document number |
+| `issueDate`, `dueDate` | `Date` | Rendered as `dd/MM/yyyy` |
+| `issuer` | `Issuer` | Header block: a `Party` plus an optional `logo` URL |
+| `seller` | `Party` | Selling entity shown in the body, separate from the issuer |
+| `client` | `Party` | Customer or supplier |
+| `items` | `LineItemInput[]` | Table rows; long tables continue across pages |
+| `currency` | `string` | Shown in the PDF when set; amounts use `MAD` otherwise |
+| `vatRate` | `number` | Decimal between `0` and `1`; defaults to `0.2` |
+| `discounts` | `DiscountInput[]` | Document-level discounts |
+| `paymentTerms` | `PaymentTerms` | `{ label, dueDate?, notes? }` |
+| `bankInfo` | `BankInfo` | Local (RIB) or international (SWIFT/IBAN) transfer |
+| `notes` | `string` | Free text below the bank details |
+| `footer` | `string` | Centered at the bottom of the last page; `\n` for multiple lines. Defaults to the title and number |
+| `colors` | `DocumentColors` | Hex palette overrides |
+| `locale` | `"fr-MA" \| "ar-MA"` | Defaults to `fr-MA` |
 
 ```ts
 interface Party {
-  name: string;
-  addressLines: string[];
+  name?: string;
+  addressLines?: string[];
   email?: string;
   phone?: string;
   city?: string;
@@ -311,166 +137,59 @@ interface Party {
   if?: string;
   rc?: string;
 }
-```
 
-Notes:
+interface Issuer extends Party {
+  logo?: string; // http(s) URL: PNG, JPEG, SVG, or WEBP
+}
 
-- all party fields are optional modules too
-- only provided party fields are rendered
-- issuer identifiers `ICE`, `IF`, and `RC` are rendered directly inside issuer details when provided
-- seller identifiers `ICE`, `IF`, and `RC` are rendered in the seller section when provided
-
-### `LineItemInput`
-
-```ts
 interface LineItemInput {
   name: string;
-  description?: string;
-  quantity: number;
-  unitPrice?: number;
+  quantity: number; // greater than 0
+  unitPrice?: number; // or `price`; required for priced documents
   price?: number;
   unit?: string;
-  discountRate?: number;
+  description?: string;
+  discountRate?: number; // 0.1 = 10%
 }
-```
 
-Notes:
-
-- financial documents only need `unitPrice` or `price` when you actually include priced items
-- delivery notes, return notes, and price requests do not require pricing
-- `discountRate` is a decimal ratio, for example:
-  - `0.1` for 10%
-  - `0.05` for 5%
-
-### `DiscountInput`
-
-```ts
 interface DiscountInput {
-  type: "percentage" | "fixed";
+  type: "percentage" | "fixed"; // percentage values are decimals: 0.02 = 2%
   value: number;
   label?: string;
 }
-```
 
-Examples:
+type BankInfo =
+  | { type: "local"; bankName: string; holderName: string; rib: string }
+  | { type: "international"; bankName: string; holderName: string; swiftCode: string; iban: string };
 
-```ts
-{ type: "fixed", value: 150, label: "Remise commerciale" }
-```
-
-```ts
-{ type: "percentage", value: 0.02, label: "Escompte" }
-```
-
-### `PaymentTerms`
-
-```ts
-interface PaymentTerms {
-  label: string;
-  dueDate?: Date;
-  notes?: string;
+interface DocumentColors {
+  primary?: string; // header accent, table header, total row
+  onPrimary?: string; // text on primary
+  text?: string;
+  metaText?: string;
+  mutedText?: string; // section labels
+  border?: string;
+  footerText?: string;
 }
 ```
 
-### `BankInfo`
+### Totals
 
-#### Local transfer
+For invoices, quotes, and purchase orders with at least one item, `toJSON().totals` contains `subtotal`, `discountTotal`, `taxableBase`, `vatAmount`, and `total`. Line discounts (`discountRate`) apply first, then document `discounts`, then VAT on the taxable base. Amounts are rounded to two decimals.
 
-```ts
-{
-  type: "local",
-  bankName: "Attijariwafa Bank",
-  holderName: "IC Labs SARL",
-  rib: "007 810 000123456789012345"
-}
-```
+### Validation
 
-#### International transfer
+Factories reject empty provided names, address lines, `number`, `title`, `currency`, or `footer`; non-positive quantities; priced items without `unitPrice` or `price`; negative prices; and, on priced documents, negative document `discounts` or a `vatRate` outside `0`–`1`. They also reject a non-`http(s)` logo URL, missing bank fields for the selected transfer type, and colors that are not hex values like `#173d73`. A line `discountRate` outside `0`–`1` is clamped.
 
-```ts
-{
-  type: "international",
-  bankName: "BMCI Corporate",
-  holderName: "IC Labs SARL",
-  swiftCode: "BMCIMAMC",
-  iban: "MA64001122000001234567890123"
-}
-```
+### Logos
 
-## Financial Model
+`issuer.logo` is fetched during `toPDF()`. PNG and JPEG are embedded directly; SVG and WEBP are converted to PNG first. An unreachable or unsupported image makes `toPDF()` reject.
 
-For invoices, quotes, and purchase orders, the package calculates:
+### Arabic
 
-- line subtotal
-- line discount amount
-- line total
-- subtotal
-- document discount total
-- taxable base
-- VAT amount
-- grand total
+With `locale: "ar-MA"`, labels are Arabic and the page is mirrored so the issuer block, item column, and totals labels start on the right. Text follows the Unicode bidirectional algorithm, so mixed values such as `شركة الأطلس SARL`, phone numbers, RIBs, and amounts keep their reading order. Dates and amounts use Western digits.
 
-### VAT
-
-- default VAT rate is `0.2`
-- VAT is displayed as `TVA`
-- rate input uses decimal form:
-  - `0.2` = 20%
-  - `0.1` = 10%
-  - `0` = 0%
-
-### Currency
-
-- default currency is `MAD`
-- amounts are formatted with two decimals
-
-## Moroccan Business Context
-
-The package is tailored for Morocco:
-
-- `MAD` default currency
-- `TVA` terminology
-- issuer company fields:
-- seller company fields:
-  - `ICE`
-  - `IF`
-  - `RC`
-- French-first labels
-- Arabic labels available via locale
-- date formatting in `dd/MM/yyyy`
-
-## Localization
-
-Supported locales:
-
-- `fr-MA`
-- `ar-MA`
-
-Example:
-
-```ts
-const quote = createQuote({
-  number: "DEV-2026-0012",
-  locale: "ar-MA",
-  issuer: {
-    name: "IC Labs SARL",
-    addressLines: ["Casablanca"]
-  },
-  seller: {
-    name: "IC Distribution SARL",
-    addressLines: ["Casablanca"]
-  },
-  client: {
-    name: "Client",
-    addressLines: ["Rabat"]
-  },
-  items: [{ name: "Audit", quantity: 1, price: 1200 }]
-});
-```
-
-### Arabic PDF rendering
-
-Arabic labels are supported out of the box. The renderer first tries your explicit `toPDF({ fonts })` values, then falls back to DejaVu Sans font bytes embedded in the package. The fallback does not require font files from `node_modules` at runtime.
+The package embeds DejaVu Sans as a fallback, so Arabic renders without extra files, including Arabic values inside `fr-MA` documents. To use your own fonts, pass file paths, `Uint8Array`, or `ArrayBuffer` values:
 
 ```ts
 await quote.toPDF({
@@ -482,316 +201,39 @@ await quote.toPDF({
 });
 ```
 
-You can still provide your own Arabic-capable fonts when you want a different visual style. Custom font values may be filesystem paths, `Uint8Array` instances, or `ArrayBuffer` instances.
+### Spacing
 
-With `locale: "ar-MA"` the page is mirrored: the issuer block, the item column, and the totals labels start on the right. Text is laid out with the Unicode bidirectional algorithm, so mixed content such as `شركة الأطلس SARL`, phone numbers, RIBs, and amounts keeps its reading order. Dates and amounts use Western digits.
+`toPDF({ spacing })` overrides individual layout gaps. Values are PDF points (72 points = 1 inch) and must be finite, non-negative numbers; omitted values keep their defaults. Larger values can push sections onto the next page.
 
-Arabic values also work in `fr-MA` documents. The page stays left-to-right, and any Arabic text your fonts cannot draw falls back to the bundled DejaVu Sans.
+| Option | Default | Controls |
+| --- | ---: | --- |
+| `issuerNameToDetails` | `10` | Issuer name to issuer details |
+| `titleToMetadata` | `10` | Title to number/date |
+| `metadataRowGap` | `7` | Between metadata rows |
+| `headerToParties` | `30` (`34` quantity-only) | Header to seller/client section |
+| `partyLabelToDetails` | `22` | Seller/client label to details |
+| `partiesToTable` | `24` | Seller/client section to item table |
+| `headerToTable` | `20` (`24` quantity-only) | Header to table when there are no parties |
+| `tableToSummary` | `20` | Table to bank/totals row |
+| `bankLabelToDetails` | `18` | Bank heading to details |
+| `bankToNotes` | `16` | Bank details to notes |
+| `notesLabelToDetails` | `18` | Notes heading to text |
+| `detailLineGap` | `2` | Line spacing in issuer, party, bank, and table details |
+| `tableHeaderHeight` | `28` | Item-table header height |
+| `tableRowMinHeight` | `30` | Minimum item-row height |
+| `tableRowVerticalPadding` | `16` | Vertical padding around wrapped row text |
+| `tableTextTopPadding` | `9` | Text offset from the top of a row |
+| `summaryRowHeight` | `26` | Height of each totals row |
+| `summaryBottomGap` | `16` | Space below the bank/notes column |
 
-## Testing
+### Other exports
 
-- `npm test` builds the library and runs the automated `node:test` suite
-- automated tests cover totals, VAT edge cases, validation, sparse document modules, quantity-only document normalization, bundled Arabic fallback, right-to-left text ordering, SVG/WEBP remote logos, and table pagination
-- `npm run smoke` still generates end-to-end sample PDFs for manual inspection
+The package also exports its types (`DocumentInput`, `BusinessDocumentData`, `PdfRenderOptions`, and the interfaces above), `computeLineItem`, `computeTotals`, `MOROCCO_DEFAULT_VAT_RATE`, and `getLabels(locale)`.
 
-## Remote Logo Support
+## Contributing
 
-You can pass a remote image URL through `issuer.logo`.
-
-```ts
-issuer: {
-  name: "IC Labs SARL",
-  logo: "https://example.com/assets/logo.png",
-  addressLines: ["Casablanca"]
-}
-```
-
-Behavior:
-
-- the library fetches `issuer.logo` itself during `toPDF()`
-- the user only provides the URL
-- the logo is rendered in the document header
-
-Supported remote image formats include:
-
-- `PNG`
-- `JPEG` / `JPG`
-- `SVG`
-- `WEBP`
-
-Behavior details:
-
-- the renderer converts non-native PDF image formats like `SVG` and `WEBP` into a PDF-safe PNG buffer internally
-- unsupported or unreadable remote images still fail with a clear runtime error
-
-## Validation Rules
-
-The library validates document input before building the document model.
-
-Examples of enforced rules:
-
-- provided issuer, seller, and client names must be non-empty
-- provided address lines must be non-empty
-- items are validated only when you provide them
-- provided item quantity must be greater than zero
-- priced financial items require `unitPrice` or `price`
-- negative prices are rejected
-- negative discounts are rejected
-- `vatRate` must be between `0` and `1`
-- `issuer.logo` must be a valid `http` or `https` URL
-- bank fields must be present according to bank mode
-- color overrides must use hex values like `#173d73`
-
-## Rendering Behavior
-
-### Financial documents
-
-Invoices, quotes, and purchase orders render:
-
-- only the modules you provide
-- for example: issuer block, seller block, client block, metadata, item table, totals, payment terms, bank details, notes, footer
-
-### Delivery notes
-
-Delivery notes render:
-
-- only the modules you provide
-- item tables remain quantity-only when items are present
-
-Delivery notes do not render:
-
-- unit price
-- amount
-- subtotal
-- discount
-- VAT
-- total
-- bank details
-- payment terms block
-
-### Return notes
-
-Return notes render:
-
-- only the modules you provide
-- item tables remain quantity-only when items are present
-
-Return notes do not render:
-
-- unit price
-- amount
-- subtotal
-- discount
-- VAT
-- total
-- bank details
-- payment terms block
-
-### Price requests
-
-Price requests render:
-
-- a localized default title unless you provide a custom `title`
-- only the modules you provide
-- item tables with product names and quantities
-
-Price requests do not render:
-
-- unit price
-- amount
-- subtotal
-- discount
-- VAT
-- total
-- currency
-- bank details
-- payment terms block
-
-## Examples
-
-### Invoice with international transfer info
-
-```ts
-import { createInvoice } from "@ic-labs/invoice-kit";
-
-const invoice = createInvoice({
-  issuer: {
-    name: "IC Labs SARL",
-    addressLines: ["Casablanca"]
-  },
-  seller: {
-    name: "IC Distribution SARL",
-    addressLines: ["Casablanca"]
-  },
-  client: {
-    name: "Noxel SAS",
-    addressLines: ["Paris"]
-  },
-  items: [
-    {
-      name: "ERP Deployment",
-      quantity: 3,
-      price: 1800,
-      unit: "jour"
-    }
-  ],
-  vatRate: 0.2,
-  footer: "IC Labs SARL\ncontact@iclabs.ma",
-  bankInfo: {
-    type: "international",
-    bankName: "BMCI Corporate",
-    holderName: "IC Labs SARL",
-    swiftCode: "BMCIMAMC",
-    iban: "MA64001122000001234567890123"
-  }
-});
-```
-
-### Quote with local bank details
-
-```ts
-import { createQuote } from "@ic-labs/invoice-kit";
-
-const quote = createQuote({
-  issuer: {
-    name: "IC Labs SARL",
-    addressLines: ["Casablanca"]
-  },
-  seller: {
-    name: "IC Distribution SARL",
-    addressLines: ["Casablanca"]
-  },
-  client: {
-    name: "Client",
-    addressLines: ["Rabat"]
-  },
-  items: [
-    {
-      name: "Audit",
-      quantity: 1,
-      price: 1200
-    }
-  ],
-  discounts: [{ type: "percentage", value: 0.05, label: "Remise devis" }],
-  footer: "Validite 15 jours\nwww.iclabs.ma",
-  bankInfo: {
-    type: "local",
-    bankName: "Attijariwafa Bank",
-    holderName: "IC Labs SARL",
-    rib: "007 810 000123456789012345"
-  }
-});
-```
-
-### Delivery note without pricing
-
-```ts
-import { createDeliveryNote } from "@ic-labs/invoice-kit";
-
-const deliveryNote = createDeliveryNote({
-  issuer: {
-    name: "IC Labs SARL",
-    addressLines: ["Casablanca"]
-  },
-  seller: {
-    name: "IC Distribution SARL",
-    addressLines: ["Casablanca"]
-  },
-  client: {
-    name: "Client",
-    addressLines: ["Rabat"]
-  },
-  items: [
-    { name: "Laptop", quantity: 2, unit: "piece" },
-    { name: "Mouse", quantity: 3, unit: "piece" }
-  ],
-  notes: "Marchandise remise au responsable du site.",
-  footer: "Reception marchandise\nSignature et cachet"
-});
-```
-
-### Return note without pricing
-
-```ts
-import { createReturnNote } from "@ic-labs/invoice-kit";
-
-const returnNote = createReturnNote({
-  issuer: {
-    name: "IC Labs SARL",
-    addressLines: ["Casablanca"]
-  },
-  seller: {
-    name: "IC Distribution SARL",
-    addressLines: ["Casablanca"]
-  },
-  client: {
-    name: "Client",
-    addressLines: ["Rabat"]
-  },
-  items: [
-    { name: "Laptop", quantity: 1, unit: "piece" },
-    { name: "Dock USB-C", quantity: 2, unit: "piece" }
-  ],
-  notes: "Retour marchandise suite a non-conformite.",
-  footer: "Bon pour retour\nSignature et cachet"
-});
-```
-
-### Price request without pricing
-
-```ts
-import { createPriceRequest } from "@ic-labs/invoice-kit";
-
-const priceRequest = createPriceRequest({
-  number: "DP-2026-0012",
-  issueDate: new Date("2026-07-29"),
-  issuer: {
-    name: "IC Labs SARL",
-    addressLines: ["Casablanca"]
-  },
-  seller: {
-    name: "IC Distribution SARL",
-    addressLines: ["Casablanca"]
-  },
-  client: {
-    name: "Fournisseur",
-    addressLines: ["Rabat"]
-  },
-  items: [
-    { name: "Laptop professionnel 16 pouces", quantity: 10, unit: "piece" },
-    { name: "Dock USB-C", quantity: 10, unit: "piece" }
-  ],
-  notes: "Merci de communiquer vos meilleurs prix et delais de livraison.",
-  footer: "IC Labs SARL"
-});
-
-await priceRequest.toPDF("./demande-de-prix.pdf");
-```
-
-## Development
-
-Available scripts:
-
-- `npm run typecheck`
-- `npm run build`
-- `npm run smoke`
-
-## Publishing
-
-The repository is configured for GitHub Actions based publishing.
-
-Current release model:
-
-- CI runs on pushes and pull requests
-- publish workflow runs on pushes to `main`
-- npm publish only happens if the current `package.json` version does not already exist on npm
-
-That means a release requires a version bump before pushing to `main`.
-
-## Limitations
-
-- delivery notes, return notes, and price requests intentionally do not display financial values
+Development, testing, and release instructions live in the [repository README](https://github.com/Itri-Cloud-Labs/invoice-kit#development).
 
 ## License
 
-MIT
+[MIT](https://github.com/Itri-Cloud-Labs/invoice-kit/blob/main/packages/typescript/LICENSE)
